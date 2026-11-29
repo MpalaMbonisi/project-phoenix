@@ -1,0 +1,13 @@
+[balancers]
+vm-lb ansible_host=192.168.122.11
+
+[appservers]
+vm-app ansible_host=192.168.122.12
+
+[dbservers]
+vm-db ansible_host=192.168.122.13
+
+[production:children]
+balancers
+appservers
+dbservers
