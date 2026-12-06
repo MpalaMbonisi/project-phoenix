@@ -1,0 +1,166 @@
+--- 
+
+- name: Configure Load Balancer
+  hosts: balancers
+  become: true
+
+  tasks:
+    - name: Install prerequisite python3-debian
+      ansible.builtin.apt:
+        name: python3-debian
+        update_cache: true
+        cache_valid_time: 3600
+    
+    - name: Add nginx.org apt repository
+      ansible.builtin.deb822_repository:
+        name: nginx
+        types: deb
+        uris: https://nginx.org/packages/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: nginx
+        signed_by: https://nginx.org/keys/nginx_signing.key
+      register: nginx_repo
+
+    - name: Refresh apt cache after adding the repository
+      ansible.builtin.apt:
+        update_cache: true
+      when: nginx_repo.changed
+
+    - name: Install pinned nginx
+      ansible.builtin.apt:
+        name: nginx=1.30.8-1~noble
+    
+    - name: Hold nginx at that version
+      ansible.builtin.dpkg_selections:
+        name: nginx
+        selection: hold
+
+    - name: Create a systemd drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/nginx.service.d
+        state: directory
+        mode: '0755'
+    
+    - name: Raise the nginx open-file limit
+      ansible.builtin.copy:
+        content: |
+          [Service]
+          LimitNOFILE=65536
+        dest: /etc/systemd/system/nginx.service.d/override.conf
+        mode: '0644'
+      notify:
+        - Reload systemd
+        - Restart nginx
+
+    - name: Customise index.html file
+      ansible.builtin.copy:
+        content: |
+          Phoenix Load Balancer: {{ ansible_facts['hostname'] }}
+        dest: /usr/share/nginx/html/index.html
+        mode: '0644'
+    
+    - name: Ensure nginx is running and enabled at boot
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Restart nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: restarted
+
+- name: Configure Database Server
+  hosts: dbservers
+  become: true
+
+  tasks: 
+    - name: Install prerequisite packages
+      ansible.builtin.apt:
+        name: 
+          - python3-debian
+          - python3-psycopg2
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Add postgreSQL apt repository
+      ansible.builtin.deb822_repository:
+        name: postgresql
+        types: deb
+        uris: https://apt.postgresql.org/pub/repos/apt
+        suites: "{{ ansible_facts['distribution_release'] }}-pgdg"
+        components: main
+        signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+      register: postgresql_repo
+
+    - name: Refresh apt cache after adding the repository
+      ansible.builtin.apt:
+        update_cache: true
+      when: postgresql_repo.changed
+
+    - name: Install postgreSQL-15
+      ansible.builtin.apt:
+        name: postgresql-15
+
+    - name: Configure listening address
+      ansible.builtin.lineinfile:
+        path: /etc/postgresql/15/main/postgresql.conf
+        regexp: '^#?\s*listen_addresses\s*='
+        line: "listen_addresses = '*'"
+      notify: Restart postgresql
+
+    - name: Allow phoenix_user to connect from the lab network
+      community.postgresql.postgresql_pg_hba:
+        dest: /etc/postgresql/15/main/pg_hba.conf
+        contype: host
+        databases: phoenix_db
+        users: phoenix_user
+        source: 192.168.122.0/24
+        method: scram-sha-256
+      notify: Restart postgresql
+
+    - name: Apply pending PostgreSQL restarts now
+      ansible.builtin.meta: flush_handlers
+    
+    - name: Ensure the PostgreSQL cluster is running
+      ansible.builtin.systemd_service:
+        name: postgresql@15-main
+        state: started
+
+    - name: Ensure postgresql is running and enabled at boot
+      ansible.builtin.systemd_service:
+        name: postgresql
+        enabled: true
+
+    - name: Create the database user
+      become_user: postgres
+      community.postgresql.postgresql_user:
+        name: phoenix_user
+        password: secure_pass
+
+    - name: Create the database owned by that user 
+      become_user: postgres 
+      community.postgresql.postgresql_db:
+        name: phoenix_db
+        owner: phoenix_user
+
+    - name: Grant full privileges on the database
+      become_user: postgres
+      community.postgresql.postgresql_privs:
+        login_db: phoenix_db
+        roles: phoenix_user
+        type: database
+        objs: phoenix_db
+        privs: ALL
+
+
+  handlers:
+    - name: Restart postgresql
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: restarted
