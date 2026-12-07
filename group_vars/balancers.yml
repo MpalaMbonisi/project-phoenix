@@ -1,0 +1,3 @@
+nginx_version: 1.30.8-1 
+nginx_limit_nofile: 65536
+

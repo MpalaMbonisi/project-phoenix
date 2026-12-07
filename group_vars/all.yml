@@ -1,0 +1,4 @@
+project_name: Phoenix
+project_base_packages: net-tools
+db_name: phoenix_db
+db_port: 5432

@@ -28,7 +28,7 @@
 
     - name: Install pinned nginx
       ansible.builtin.apt:
-        name: nginx=1.30.8-1~noble
+        name: "nginx={{ nginx_version }}~{{ ansible_facts['distribution_release'] }}"
     
     - name: Hold nginx at that version
       ansible.builtin.dpkg_selections:
@@ -45,7 +45,7 @@
       ansible.builtin.copy:
         content: |
           [Service]
-          LimitNOFILE=65536
+          LimitNOFILE={{ nginx_limit_nofile }}
         dest: /etc/systemd/system/nginx.service.d/override.conf
         mode: '0644'
       notify:
@@ -55,7 +55,7 @@
     - name: Customise index.html file
       ansible.builtin.copy:
         content: |
-          Phoenix Load Balancer: {{ ansible_facts['hostname'] }}
+          {{ project_name }} Load Balancer: {{ ansible_facts['hostname'] }}
         dest: /usr/share/nginx/html/index.html
         mode: '0644'
     
@@ -103,24 +103,24 @@
         update_cache: true
       when: postgresql_repo.changed
 
-    - name: Install postgreSQL-15
+    - name: "Install postgreSQL-{{ postgres_version }}"
       ansible.builtin.apt:
-        name: postgresql-15
+        name: "postgresql-{{ postgres_version }}"
 
     - name: Configure listening address
       ansible.builtin.lineinfile:
-        path: /etc/postgresql/15/main/postgresql.conf
+        path: "/etc/postgresql/{{ postgres_version }}/main/postgresql.conf"
         regexp: '^#?\s*listen_addresses\s*='
         line: "listen_addresses = '*'"
       notify: Restart postgresql
 
-    - name: Allow phoenix_user to connect from the lab network
+    - name: Allow application user to connect from the lab network
       community.postgresql.postgresql_pg_hba:
-        dest: /etc/postgresql/15/main/pg_hba.conf
+        dest: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
         contype: host
-        databases: phoenix_db
-        users: phoenix_user
-        source: 192.168.122.0/24
+        databases: "{{ db_name }}"
+        users: "{{ db_user }}"
+        source: "{{ db_allowed_cidr }}"
         method: scram-sha-256
       notify: Restart postgresql
 
@@ -129,7 +129,7 @@
     
     - name: Ensure the PostgreSQL cluster is running
       ansible.builtin.systemd_service:
-        name: postgresql@15-main
+        name: "postgresql@{{ postgres_version }}-main"
         state: started
 
     - name: Ensure postgresql is running and enabled at boot
@@ -140,22 +140,22 @@
     - name: Create the database user
       become_user: postgres
       community.postgresql.postgresql_user:
-        name: phoenix_user
-        password: secure_pass
+        name: "{{ db_user }}"
+        password: "{{ db_password }}"
 
     - name: Create the database owned by that user 
       become_user: postgres 
       community.postgresql.postgresql_db:
-        name: phoenix_db
-        owner: phoenix_user
+        name: "{{ db_name }}"
+        owner: "{{ db_user }}"
 
     - name: Grant full privileges on the database
       become_user: postgres
       community.postgresql.postgresql_privs:
-        login_db: phoenix_db
-        roles: phoenix_user
+        login_db: "{{ db_name }}"
+        roles: "{{ db_user }}"
         type: database
-        objs: phoenix_db
+        objs: "{{ db_name }}"
         privs: ALL
 
 
@@ -164,3 +164,48 @@
       ansible.builtin.systemd_service:
         name: postgresql
         state: restarted
+
+- name: Configure App servers
+  hosts: appservers
+  become: true
+
+  tasks:
+    - name: Create project directory
+      ansible.builtin.file:
+        path: /etc/phoenix
+        state: directory
+        mode: '0755'
+
+    - name: Create a database configure file
+      ansible.builtin.template:
+        src: templates/db_connection.conf.j2
+        dest: /etc/phoenix/db_connection.conf
+        owner: root
+        group: root
+        mode: '0640'
+
+    - name: Create app users
+      ansible.builtin.user:
+        uid: "{{ item.id }}"
+        name: "{{ item.name }}"
+        shell: "{{ item.shell }}"
+        system: true
+      loop: "{{ phoenix_services }}"
+      loop_control:   
+        label: "{{ item.name }}"
+
+
+- name: Install packages on all hosts
+  hosts: all
+  become: true
+
+  tasks: 
+    - name: Install project packages on debian
+      ansible.builtin.apt:
+        name: "{{ project_base_packages }}"
+      when: ansible_facts['os_family'] == 'Debian'
+    
+    - name: Install project packages on redhat
+      ansible.builtin.dnf:
+        name: "{{ project_base_packages }}"
+      when: ansible_facts['os_family'] == 'RedHat'
