@@ -1,80 +1,5 @@
 --- 
 
-- name: Configure Load Balancer
-  hosts: balancers
-  become: true
-
-  tasks:
-    - name: Install prerequisite python3-debian
-      ansible.builtin.apt:
-        name: python3-debian
-        update_cache: true
-        cache_valid_time: 3600
-    
-    - name: Add nginx.org apt repository
-      ansible.builtin.deb822_repository:
-        name: nginx
-        types: deb
-        uris: https://nginx.org/packages/ubuntu
-        suites: "{{ ansible_facts['distribution_release'] }}"
-        components: nginx
-        signed_by: https://nginx.org/keys/nginx_signing.key
-      register: nginx_repo
-
-    - name: Refresh apt cache after adding the repository
-      ansible.builtin.apt:
-        update_cache: true
-      when: nginx_repo.changed
-
-    - name: Install pinned nginx
-      ansible.builtin.apt:
-        name: "nginx={{ nginx_version }}~{{ ansible_facts['distribution_release'] }}"
-    
-    - name: Hold nginx at that version
-      ansible.builtin.dpkg_selections:
-        name: nginx
-        selection: hold
-
-    - name: Create a systemd drop-in directory
-      ansible.builtin.file:
-        path: /etc/systemd/system/nginx.service.d
-        state: directory
-        mode: '0755'
-    
-    - name: Raise the nginx open-file limit
-      ansible.builtin.copy:
-        content: |
-          [Service]
-          LimitNOFILE={{ nginx_limit_nofile }}
-        dest: /etc/systemd/system/nginx.service.d/override.conf
-        mode: '0644'
-      notify:
-        - Reload systemd
-        - Restart nginx
-
-    - name: Customise index.html file
-      ansible.builtin.copy:
-        content: |
-          {{ project_name }} Load Balancer: {{ ansible_facts['hostname'] }}
-        dest: /usr/share/nginx/html/index.html
-        mode: '0644'
-    
-    - name: Ensure nginx is running and enabled at boot
-      ansible.builtin.systemd_service:
-        name: nginx
-        state: started
-        enabled: true
-
-  handlers:
-    - name: Reload systemd
-      ansible.builtin.systemd_service:
-        daemon_reload: true
-
-    - name: Restart nginx
-      ansible.builtin.systemd_service:
-        name: nginx
-        state: restarted
-
 - name: Configure Database Server
   hosts: dbservers
   become: true
@@ -165,7 +90,7 @@
         name: postgresql
         state: restarted
 
-- name: Configure App servers
+- name: Configure DB on App servers
   hosts: appservers
   become: true
 
@@ -174,6 +99,8 @@
       ansible.builtin.file:
         path: /etc/phoenix
         state: directory
+        owner: root
+        group: root
         mode: '0755'
 
     - name: Create a database configure file
@@ -194,18 +121,124 @@
       loop_control:   
         label: "{{ item.name }}"
 
+    - name: Create the custom facts directory
+      ansible.builtin.file:
+        path: /etc/ansible/facts.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
 
-- name: Install packages on all hosts
-  hosts: all
+    - name: Create project status fact file
+      ansible.builtin.copy: 
+        content: "{{ {'status': phoenix_state} | to_json }}\n"
+        dest: /etc/ansible/facts.d/phoenix.fact
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Regather facts
+      ansible.builtin.setup:
+        gather_subset: local
+
+- name: Configure Load Balancer
+  hosts: balancers
   become: true
 
-  tasks: 
-    - name: Install project packages on debian
+  tasks:
+    - name: Install prerequisite python3-debian
       ansible.builtin.apt:
-        name: "{{ project_base_packages }}"
-      when: ansible_facts['os_family'] == 'Debian'
+        name: python3-debian
+        update_cache: true
+        cache_valid_time: 3600
     
-    - name: Install project packages on redhat
-      ansible.builtin.dnf:
-        name: "{{ project_base_packages }}"
-      when: ansible_facts['os_family'] == 'RedHat'
+    - name: Add nginx.org apt repository
+      ansible.builtin.deb822_repository:
+        name: nginx
+        types: deb
+        uris: https://nginx.org/packages/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: nginx
+        signed_by: https://nginx.org/keys/nginx_signing.key
+      register: nginx_repo
+
+    - name: Refresh apt cache after adding the repository
+      ansible.builtin.apt:
+        update_cache: true
+      when: nginx_repo.changed
+
+    - name: Install pinned nginx
+      ansible.builtin.apt:
+        name: "nginx={{ nginx_version }}~{{ ansible_facts['distribution_release'] }}"
+    
+    - name: Hold nginx at that version
+      ansible.builtin.dpkg_selections:
+        name: nginx
+        selection: hold
+
+    - name: Create a systemd drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/nginx.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    
+    - name: Raise the nginx open-file limit
+      ansible.builtin.copy:
+        content: |
+          [Service]
+          LimitNOFILE={{ nginx_limit_nofile }}
+        dest: /etc/systemd/system/nginx.service.d/override.conf
+        mode: '0644'
+        owner: root
+        group: root
+      notify:
+        - Reload systemd
+        - Restart nginx
+
+    - name: Customise index.html file
+      ansible.builtin.copy:
+        content: |
+          {{ project_name }} Load Balancer: {{ ansible_facts['hostname'] }}
+        dest: /usr/share/nginx/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+    
+    - name: Ensure nginx is running and enabled at boot
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Deploy nginx.conf
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: '0644'
+        trim_blocks: true
+        lstrip_blocks: true 
+        validate: nginx -t -c %s
+      notify: Reload nginx
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Restart nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: restarted
+    
+    - name: Reload nginx
+      ansible.builtin.systemd_service: 
+        name: nginx
+        state: reloaded
+
+
+    
+
