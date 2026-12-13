@@ -1,4 +1,6 @@
 ansible.log
+.ansible/
 .vault_pass
 *.retry
 .venv/
+roles/geerlingguy.*
