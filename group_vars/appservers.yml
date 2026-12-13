@@ -1,4 +1,3 @@
-phoenix_state: "{{ target_state | default(ansible_facts['ansible_local']['phoenix']['status'] | default('active'))}}"
 phoenix_services:
   - name: phoenix-auth
     id: 3001

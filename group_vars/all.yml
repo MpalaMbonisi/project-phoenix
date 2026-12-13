@@ -1,4 +1,2 @@
-project_name: Phoenix
-project_base_packages: net-tools
-db_name: phoenix_db
-db_port: 5432
+security_fail2ban_enabled: false
+security_autoupdate_enabled: false

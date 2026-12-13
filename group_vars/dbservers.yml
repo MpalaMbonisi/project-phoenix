@@ -1,4 +1,4 @@
-db_user: phoenix_user
-db_password: secure_pass
-db_allowed_cidr: 192.168.122.0/24
+phoenix_db_user: phoenix_user
+phoenix_db_password: secure_pass
+phoenix_db_allowed_cidr: 192.168.122.0/24
 postgres_version: 15
