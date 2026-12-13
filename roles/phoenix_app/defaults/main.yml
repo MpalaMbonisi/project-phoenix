@@ -1,0 +1,9 @@
+---
+phoenix_state: "{{ target_state | default(ansible_facts.get('ansible_local', {}).get('phoenix', {}).get('status', 'active')) }}"
+phoenix_db_name: phoenix_db
+phoenix_db_port: 5432
+
+# Service accounts to create. Each entry needs: name, id (uid), shell
+# phoenix_servies:
+#   - {name: phoenix-auth, id: 3001, shell: /usr/sbin/nologin }
+phoenix_services: []

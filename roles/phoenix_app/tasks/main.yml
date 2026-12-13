@@ -1,0 +1,46 @@
+---
+- name: Create project directory
+  ansible.builtin.file:
+    path: /etc/phoenix
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create a database configure file
+  ansible.builtin.template:
+    src: db_connection.conf.j2
+    dest: /etc/phoenix/db_connection.conf
+    owner: root
+    group: root
+    mode: '0640'
+
+- name: Create app users
+  ansible.builtin.user:
+    uid: "{{ item.id }}"
+    name: "{{ item.name }}"
+    shell: "{{ item.shell }}"
+    system: true
+  loop: "{{ phoenix_services }}"
+  loop_control:   
+    label: "{{ item.name }}"
+
+- name: Create the custom facts directory
+  ansible.builtin.file:
+    path: /etc/ansible/facts.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create project status fact file
+  ansible.builtin.copy: 
+    content: "{{ {'status': phoenix_state} | to_json }}\n"
+    dest: /etc/ansible/facts.d/phoenix.fact
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Regather facts
+  ansible.builtin.setup:
+    gather_subset: local

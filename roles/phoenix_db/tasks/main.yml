@@ -1,0 +1,78 @@
+---
+- name: Install prerequisite packages
+  ansible.builtin.apt:
+    name: 
+      - python3-debian
+      - python3-psycopg2
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add postgreSQL apt repository
+  ansible.builtin.deb822_repository:
+    name: postgresql
+    types: deb
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: "{{ ansible_facts['distribution_release'] }}-pgdg"
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+  register: postgresql_repo
+
+- name: Refresh apt cache after adding the repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: postgresql_repo.changed
+
+- name: "Install postgreSQL-{{ phoenix_postgres_version }}"
+  ansible.builtin.apt:
+    name: "postgresql-{{ phoenix_postgres_version }}"
+
+- name: Configure listening address
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ phoenix_postgres_version }}/main/postgresql.conf"
+    regexp: '^#?\s*listen_addresses\s*='
+    line: "listen_addresses = '*'"
+  notify: Restart postgresql
+
+- name: Allow application user to connect from the lab network
+  community.postgresql.postgresql_pg_hba:
+    dest: "/etc/postgresql/{{ phoenix_postgres_version }}/main/pg_hba.conf"
+    contype: host
+    databases: "{{ phoenix_db_name }}"
+    users: "{{ phoenix_db_user }}"
+    source: "{{ phoenix_db_allowed_cidr }}"
+    method: scram-sha-256
+  notify: Restart postgresql
+
+- name: Apply pending PostgreSQL restarts now
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure the PostgreSQL cluster is running
+  ansible.builtin.systemd_service:
+    name: "postgresql@{{ phoenix_postgres_version }}-main"
+    state: started
+
+- name: Ensure postgresql is running and enabled at boot
+  ansible.builtin.systemd_service:
+    name: postgresql
+    enabled: true
+
+- name: Create the database user
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ phoenix_db_user }}"
+    password: "{{ phoenix_db_password }}"
+
+- name: Create the database owned by that user 
+  become_user: postgres 
+  community.postgresql.postgresql_db:
+    name: "{{ phoenix_db_name }}"
+    owner: "{{ phoenix_db_user }}"
+
+- name: Grant full privileges on the database
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    login_db: "{{ phoenix_db_name }}"
+    roles: "{{ phoenix_db_user }}"
+    type: database
+    objs: "{{ phoenix_db_name }}"
+    privs: ALL
