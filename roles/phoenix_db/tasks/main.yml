@@ -58,6 +58,7 @@
 
 - name: Create the database user
   become_user: postgres
+  no_log: true
   community.postgresql.postgresql_user:
     name: "{{ phoenix_db_user }}"
     password: "{{ phoenix_db_password }}"

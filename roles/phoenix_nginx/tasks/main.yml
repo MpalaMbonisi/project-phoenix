@@ -71,6 +71,33 @@
     state: started
     enabled: true
 
+- name: Create SSL directory for nginx
+  ansible.builtin.file:
+    path: /etc/nginx/ssl
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Copy SSL certificate
+  ansible.builtin.copy:
+    content: "{{ phoenix_nginx_ssl_cert }}"
+    dest: /etc/nginx/ssl/nginx-selfsigned.crt
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload nginx
+
+- name: Copy SSL key
+  no_log: true
+  ansible.builtin.copy:
+    content: "{{ phoenix_nginx_ssl_key }}"
+    dest: /etc/nginx/ssl/nginx-selfsigned.key
+    owner: root
+    group: root
+    mode: '0600'
+  notify: Reload nginx
+
 - name: Deploy nginx.conf
   ansible.builtin.template:
     src: nginx.conf.j2
@@ -82,3 +109,7 @@
     lstrip_blocks: true 
     validate: nginx -t -c %s
   notify: Reload nginx
+
+
+
+

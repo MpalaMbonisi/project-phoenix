@@ -4,3 +4,4 @@ ansible.log
 *.retry
 .venv/
 roles/geerlingguy.*
+.vault_pass
