@@ -41,6 +41,39 @@
     group: root
     mode: '0644'
 
+- name: Remove the stock default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Configure the app server block
+  ansible.builtin.copy:
+    content: |
+      server {
+          listen {{ phoenix_app_port }};
+          root {{ phoenix_app_docroot }};
+          index index.html;
+          ssi on;
+      }
+    dest: /etc/nginx/conf.d/phoenix_app.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload nginx
+
+- name: Test the nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Deploy the app page
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/artifacts/{{ app_version }}/index.html"
+    dest: "{{ phoenix_app_docroot }}/index.html"
+    owner: root
+    group: root
+    mode: '0644'
+
 - name: Regather facts
   ansible.builtin.setup:
     gather_subset: local

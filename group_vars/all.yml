@@ -1,2 +1,5 @@
 security_fail2ban_enabled: false
 security_autoupdate_enabled: false
+
+phoenix_app_port: 8080
+phoenix_nginx_backend_port: "{{ phoenix_app_port }}"

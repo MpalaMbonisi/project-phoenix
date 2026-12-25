@@ -1,0 +1,17 @@
+--- 
+- name: "Set phoenix status to {{ desired_status }}"
+  ansible.builtin.copy:
+    content: "{{ {'status': desired_status} | to_json }}\n"
+    dest: /etc/ansible/facts.d/phoenix.fact
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Re-gather local facts for this host
+  ansible.builtin.setup:
+    gather_subset: local
+
+- name: Update the load balancer
+  ansible.builtin.include_role:
+    name: phoenix_nginx
+    tasks_from: lb_update.yml
