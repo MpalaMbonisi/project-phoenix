@@ -1,11 +1,11 @@
---- 
+---
 - name: Create a systemd drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/system/nginx.service.d
     state: directory
     owner: root
     group: root
-    mode: '0755'
+    mode: "0755"
 
 - name: Raise the nginx open-file limit
   ansible.builtin.copy:
@@ -13,7 +13,7 @@
       [Service]
       LimitNOFILE={{ phoenix_nginx_limit_nofile }}
     dest: /etc/systemd/system/nginx.service.d/override.conf
-    mode: '0644'
+    mode: "0644"
     owner: root
     group: root
   notify:
@@ -27,7 +27,7 @@
     dest: "{{ phoenix_nginx_docroot }}/index.html"
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
 
 - name: Remove the default.conf
   ansible.builtin.file:
@@ -41,7 +41,7 @@
     state: directory
     owner: root
     group: root
-    mode: '0750'
+    mode: "0750"
 
 - name: Copy SSL certificate
   ansible.builtin.copy:
@@ -49,7 +49,7 @@
     dest: /etc/nginx/ssl/nginx-selfsigned.crt
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
   notify: Reload nginx
 
 - name: Copy SSL key
@@ -59,7 +59,7 @@
     dest: /etc/nginx/ssl/nginx-selfsigned.key
     owner: root
     group: root
-    mode: '0600'
+    mode: "0600"
   notify: Reload nginx
 
 - name: Deploy nginx.conf
@@ -68,12 +68,8 @@
     dest: "{{ phoenix_nginx_config }}"
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
     trim_blocks: true
-    lstrip_blocks: true 
+    lstrip_blocks: true
     validate: nginx -t -c %s
   notify: Reload nginx
-
-
-
-

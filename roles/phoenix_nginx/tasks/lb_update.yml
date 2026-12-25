@@ -5,7 +5,7 @@
     dest: "{{ phoenix_nginx_config }}"
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
     trim_blocks: true
     lstrip_blocks: true
     validate: nginx -t -c %s

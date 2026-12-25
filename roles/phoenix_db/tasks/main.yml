@@ -1,7 +1,7 @@
 ---
 - name: Install prerequisite packages
   ansible.builtin.apt:
-    name: 
+    name:
       - python3-debian
       - python3-psycopg2
     update_cache: true
@@ -15,27 +15,27 @@
     suites: "{{ ansible_facts['distribution_release'] }}-pgdg"
     components: main
     signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
-  register: postgresql_repo
+  register: phoenix_db_repo
 
 - name: Refresh apt cache after adding the repository
   ansible.builtin.apt:
     update_cache: true
-  when: postgresql_repo.changed
+  when: phoenix_db_repo.changed
 
-- name: "Install postgreSQL-{{ phoenix_postgres_version }}"
+- name: "Install postgreSQL-{{ phoenix_db_version }}"
   ansible.builtin.apt:
-    name: "postgresql-{{ phoenix_postgres_version }}"
+    name: "postgresql-{{ phoenix_db_version }}"
 
 - name: Configure listening address
   ansible.builtin.lineinfile:
-    path: "/etc/postgresql/{{ phoenix_postgres_version }}/main/postgresql.conf"
-    regexp: '^#?\s*listen_addresses\s*='
+    path: "/etc/postgresql/{{ phoenix_db_version }}/main/postgresql.conf"
+    regexp: "^#?\\s*listen_addresses\\s*="
     line: "listen_addresses = '*'"
   notify: Restart postgresql
 
 - name: Allow application user to connect from the lab network
   community.postgresql.postgresql_pg_hba:
-    dest: "/etc/postgresql/{{ phoenix_postgres_version }}/main/pg_hba.conf"
+    dest: "/etc/postgresql/{{ phoenix_db_version }}/main/pg_hba.conf"
     contype: host
     databases: "{{ phoenix_db_name }}"
     users: "{{ phoenix_db_user }}"
@@ -48,7 +48,7 @@
 
 - name: Ensure the PostgreSQL cluster is running
   ansible.builtin.systemd_service:
-    name: "postgresql@{{ phoenix_postgres_version }}-main"
+    name: "postgresql@{{ phoenix_db_version }}-main"
     state: started
 
 - name: Ensure postgresql is running and enabled at boot
@@ -63,8 +63,8 @@
     name: "{{ phoenix_db_user }}"
     password: "{{ phoenix_db_password }}"
 
-- name: Create the database owned by that user 
-  become_user: postgres 
+- name: Create the database owned by that user
+  become_user: postgres
   community.postgresql.postgresql_db:
     name: "{{ phoenix_db_name }}"
     owner: "{{ phoenix_db_user }}"

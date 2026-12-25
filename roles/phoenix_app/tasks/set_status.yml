@@ -1,11 +1,11 @@
---- 
-- name: "Set phoenix status to {{ desired_status }}"
+---
+- name: "Set phoenix status to {{ phoenix_app_desired_status }}"
   ansible.builtin.copy:
-    content: "{{ {'status': desired_status} | to_json }}\n"
+    content: "{{ {'status': phoenix_app_desired_status} | to_json }}\n"
     dest: /etc/ansible/facts.d/phoenix.fact
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
 
 - name: Re-gather local facts for this host
   ansible.builtin.setup:

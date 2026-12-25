@@ -5,7 +5,7 @@
     state: directory
     owner: root
     group: root
-    mode: '0755'
+    mode: "0755"
 
 - name: Create a database configure file
   ansible.builtin.template:
@@ -13,7 +13,7 @@
     dest: /etc/phoenix/db_connection.conf
     owner: root
     group: root
-    mode: '0640'
+    mode: "0640"
 
 - name: Create app users
   ansible.builtin.user:
@@ -21,8 +21,8 @@
     name: "{{ item.name }}"
     shell: "{{ item.shell }}"
     system: true
-  loop: "{{ phoenix_services }}"
-  loop_control:   
+  loop: "{{ phoenix_app_services }}"
+  loop_control:
     label: "{{ item.name }}"
 
 - name: Create the custom facts directory
@@ -31,15 +31,15 @@
     state: directory
     owner: root
     group: root
-    mode: '0755'
+    mode: "0755"
 
 - name: Create project status fact file
-  ansible.builtin.copy: 
-    content: "{{ {'status': phoenix_state} | to_json }}\n"
+  ansible.builtin.copy:
+    content: "{{ {'status': phoenix_app_state} | to_json }}\n"
     dest: /etc/ansible/facts.d/phoenix.fact
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
 
 - name: Remove the stock default site
   ansible.builtin.file:
@@ -59,7 +59,7 @@
     dest: /etc/nginx/conf.d/phoenix_app.conf
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
   notify: Reload nginx
 
 - name: Test the nginx configuration
@@ -68,11 +68,11 @@
 
 - name: Deploy the app page
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/artifacts/{{ app_version }}/index.html"
+    src: "{{ playbook_dir }}/artifacts/{{ phoenix_app_version }}/index.html"
     dest: "{{ phoenix_app_docroot }}/index.html"
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
 
 - name: Regather facts
   ansible.builtin.setup:

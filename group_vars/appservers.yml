@@ -1,5 +1,6 @@
+---
 phoenix_app_docroot: /usr/share/nginx/html
-phoenix_services:
+phoenix_app_services:
   - name: phoenix-auth
     id: 3001
     shell: /bin/false

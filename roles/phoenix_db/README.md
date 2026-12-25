@@ -14,7 +14,7 @@ connect from the lab network, and creates the Phoenix database and user.
 
 | Variable | Default | Description |
 |---|---|---|
-| `phoenix_postgres_version` | `15` | PostgreSQL major version |
+| `phoenix_db_version` | `15` | PostgreSQL major version |
 | `phoenix_db_user` | `phoenix_user` | Application database user |
 | `phoenix_db_allowed_cidr` | `192.168.122.0/24` | Network allowed in `pg_hba.conf` |
 | `phoenix_db_name` | none | Database name (required) |

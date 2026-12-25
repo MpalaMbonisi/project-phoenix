@@ -13,14 +13,14 @@
   any_errors_fatal: true
   vars:
     expected_text: "Hello from Version"
-  
+
   pre_tasks:
     - name: Drain this host
       ansible.builtin.include_role:
         name: phoenix_app
         tasks_from: set_status.yml
       vars:
-        desired_status: drain
+        phoenix_app_desired_status: drain
 
     - name: Simulated drain pause
       ansible.builtin.pause:
@@ -31,11 +31,11 @@
       block:
         - name: Deploy the page
           ansible.builtin.copy:
-            src: "artifacts/{{ app_version }}/index.html"
+            src: "artifacts/{{ phoenix_app_version }}/index.html"
             dest: "{{ phoenix_app_docroot }}/index.html"
             owner: root
             group: root
-            mode: '0644'
+            mode: "0644"
 
         - name: Smoke test
           ansible.builtin.uri:
@@ -52,16 +52,16 @@
             dest: "{{ phoenix_app_docroot }}/index.html"
             owner: root
             group: root
-            mode: '0644'
-        
+            mode: "0644"
+
         - name: Stop the rollout
           ansible.builtin.fail:
             msg: "{{ ansible_failed_task.name }} failed on {{ inventory_hostname }}"
 
   post_tasks:
-    - name: Restore this host 
+    - name: Restore this host
       ansible.builtin.include_role:
         name: phoenix_app
         tasks_from: set_status.yml
       vars:
-        desired_status: active
+        phoenix_app_desired_status: active

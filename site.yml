@@ -1,4 +1,4 @@
---- 
+---
 - name: Add Geerlingguy security role
   hosts: all
   become: true
@@ -8,19 +8,19 @@
 - name: Configure Database Server
   hosts: dbservers
   become: true
-  roles: 
+  roles:
     - phoenix_db
 
 - name: Configure DB on App servers
   hosts: appservers
   become: true
-  roles: 
+  roles:
     - phoenix_app
 
 - name: Configure Load Balancer
   hosts: balancers
   become: true
-  roles: 
+  roles:
     - role: phoenix_nginx
-      vars: 
+      vars:
         phoenix_nginx_listen_port: 8080

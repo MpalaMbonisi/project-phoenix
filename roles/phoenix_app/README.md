@@ -15,8 +15,8 @@ service users, and manages the `phoenix` local fact.
 |---|---|---|
 | `phoenix_db_name` | `phoenix_db` | Database name written to the config |
 | `phoenix_db_port` | `5432` | Database port written to the config |
-| `phoenix_services` | `[]` | Service users; each needs `name`, `id`, `shell` |
-| `phoenix_state` | existing fact, else `active` | Status written to the fact file |
+| `phoenix_app_services` | `[]` | Service users; each needs `name`, `id`, `shell` |
+| `phoenix_app_state` | existing fact, else `active` | Status written to the fact file |
 | `target_state` | undefined | Extra var (`-e`) to override the status |
 
 ## Dependencies
