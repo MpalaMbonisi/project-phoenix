@@ -2,7 +2,6 @@
 phoenix_nginx_listen_port: 80
 phoenix_nginx_backend_port: 80
 phoenix_nginx_docroot: /usr/share/nginx/html
-phoenix_nginx_version: 1.30.8-1
 phoenix_nginx_limit_nofile: 65536
 phoenix_nginx_config: /etc/nginx/nginx.conf
 phoenix_nginx_index_title: Phoenix 

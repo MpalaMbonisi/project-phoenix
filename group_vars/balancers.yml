@@ -1,4 +1,4 @@
-phoenix_nginx_version: 1.30.8-1 
+---
 phoenix_nginx_limit_nofile: 65536
 phoenix_nginx_ssl_cert: |
  -----BEGIN CERTIFICATE-----
