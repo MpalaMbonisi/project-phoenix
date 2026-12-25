@@ -13,16 +13,16 @@
     suites: "{{ ansible_facts['distribution_release'] }}"
     components: nginx
     signed_by: https://nginx.org/keys/nginx_signing.key
-  register: nginx_repo
+  register: phoenix_nginx_install_repo
 
 - name: Refresh apt cache after adding the repository
   ansible.builtin.apt:
     update_cache: true
-  when: nginx_repo.changed
+  when: phoenix_nginx_install_repo.changed
 
 - name: Install pinned nginx
   ansible.builtin.apt:
-    name: "nginx={{ phoenix_nginx_version }}~{{ ansible_facts['distribution_release'] }}"
+    name: "nginx={{ phoenix_nginx_install_version }}~{{ ansible_facts['distribution_release'] }}"
 
 - name: Hold nginx at that version
   ansible.builtin.dpkg_selections:

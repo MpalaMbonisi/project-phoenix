@@ -1,8 +1,8 @@
 ---
 phoenix_app_version: v1.0
 phoenix_app_state: "{{ target_state | default(ansible_facts.get('ansible_local', {}).get('phoenix', {}).get('status', 'active')) }}"
-phoenix_db_name: phoenix_db
-phoenix_db_port: 5432
+phoenix_app_db_name: phoenix_db
+phoenix_app_db_port: 5432
 phoenix_app_docroot: /usr/share/nginx/html
 
 # Service accounts to create. Each entry needs: name, id (uid), shell

@@ -13,8 +13,8 @@ service users, and manages the `phoenix` local fact.
 
 | Variable | Default | Description |
 |---|---|---|
-| `phoenix_db_name` | `phoenix_db` | Database name written to the config |
-| `phoenix_db_port` | `5432` | Database port written to the config |
+| `phoenix_app_db_name` | `phoenix_db` | Database name written to the config |
+| `phoenix_app_db_port` | `5432` | Database port written to the config |
 | `phoenix_app_services` | `[]` | Service users; each needs `name`, `id`, `shell` |
 | `phoenix_app_state` | existing fact, else `active` | Status written to the fact file |
 | `target_state` | undefined | Extra var (`-e`) to override the status |
