@@ -17,4 +17,4 @@
     name: nginx
     state: reloaded
   delegate_to: "{{ groups['balancers'][0] }}"
-  when: phoenix_nginx_lb_conf.changed
+  when: phoenix_nginx_lb_conf.changed # noqa: no-handler reload must happen immediately, delegated to the Load Balancer mid-play

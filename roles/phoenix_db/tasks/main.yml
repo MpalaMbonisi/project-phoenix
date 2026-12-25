@@ -17,7 +17,7 @@
     signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
   register: phoenix_db_repo
 
-- name: Refresh apt cache after adding the repository
+- name: Refresh apt cache after adding the repository # noqa: no-handler index must be fresh before the install task that follows
   ansible.builtin.apt:
     update_cache: true
   when: phoenix_db_repo.changed
@@ -57,6 +57,7 @@
     enabled: true
 
 - name: Create the database user
+  become: true
   become_user: postgres
   no_log: true
   community.postgresql.postgresql_user:
@@ -64,12 +65,14 @@
     password: "{{ phoenix_db_password }}"
 
 - name: Create the database owned by that user
+  become: true
   become_user: postgres
   community.postgresql.postgresql_db:
     name: "{{ phoenix_db_name }}"
     owner: "{{ phoenix_db_user }}"
 
 - name: Grant full privileges on the database
+  become: true
   become_user: postgres
   community.postgresql.postgresql_privs:
     login_db: "{{ phoenix_db_name }}"

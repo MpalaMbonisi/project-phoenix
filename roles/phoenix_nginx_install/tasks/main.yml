@@ -15,7 +15,7 @@
     signed_by: https://nginx.org/keys/nginx_signing.key
   register: phoenix_nginx_install_repo
 
-- name: Refresh apt cache after adding the repository
+- name: Refresh apt cache after adding the repository # noqa: no-handler index must be fresh before the install task that follows
   ansible.builtin.apt:
     update_cache: true
   when: phoenix_nginx_install_repo.changed
