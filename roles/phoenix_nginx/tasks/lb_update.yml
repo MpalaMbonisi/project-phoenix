@@ -1,0 +1,20 @@
+---
+- name: Re-render the load balancer config
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ phoenix_nginx_config }}"
+    owner: root
+    group: root
+    mode: '0644'
+    trim_blocks: true
+    lstrip_blocks: true
+    validate: nginx -t -c %s
+  delegate_to: "{{ groups['balancers'][0] }}"
+  register: phoenix_nginx_lb_conf
+
+- name: Reload nginx on the load balancer
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+  delegate_to: "{{ groups['balancers'][0] }}"
+  when: phoenix_nginx_lb_conf.changed

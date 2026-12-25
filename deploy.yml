@@ -1,0 +1,67 @@
+---
+
+# gather facts for every app server to avoid other app servers rendered "absent" during the drain
+- name: Gather facts from all app servers
+  hosts: appservers
+  gather_facts: true
+  tasks: []
+
+- name: Roll out an update to appservers
+  hosts: appservers
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    expected_text: "Hello from Version"
+  
+  pre_tasks:
+    - name: Drain this host
+      ansible.builtin.include_role:
+        name: phoenix_app
+        tasks_from: set_status.yml
+      vars:
+        desired_status: drain
+
+    - name: Simulated drain pause
+      ansible.builtin.pause:
+        seconds: 5
+
+  tasks:
+    - name: Deploy and Verify
+      block:
+        - name: Deploy the page
+          ansible.builtin.copy:
+            src: "artifacts/{{ app_version }}/index.html"
+            dest: "{{ phoenix_app_docroot }}/index.html"
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Smoke test
+          ansible.builtin.uri:
+            url: "http://localhost:{{ phoenix_app_port }}/"
+            return_content: true
+          register: smoke
+          # uri already fails on a non-200; this catches a 200 with wrong content
+          failed_when: expected_text not in smoke.content
+
+      rescue:
+        - name: Roll back to v1.0
+          ansible.builtin.copy:
+            src: artifacts/v1.0/index.html
+            dest: "{{ phoenix_app_docroot }}/index.html"
+            owner: root
+            group: root
+            mode: '0644'
+        
+        - name: Stop the rollout
+          ansible.builtin.fail:
+            msg: "{{ ansible_failed_task.name }} failed on {{ inventory_hostname }}"
+
+  post_tasks:
+    - name: Restore this host 
+      ansible.builtin.include_role:
+        name: phoenix_app
+        tasks_from: set_status.yml
+      vars:
+        desired_status: active
