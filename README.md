@@ -2,13 +2,12 @@
 
 Learning Ansible by building a highly available web stack from scratch, entirely as code.
 
-This repo is my hands-on work through a 10-task Ansible course. The scenario: I'm the only DevOps engineer at a startup, starting from empty servers. Step by step, I build a load-balanced web infrastructure with an application tier and a database, all managed with Ansible.
+This repo is my hands-on work through an Ansible course. The scenario: I'm the only DevOps engineer at a startup, starting from empty servers. Step by step, I build a load-balanced web infrastructure with an application tier and a database, all managed with Ansible.
 
 ## Goals
 
 - Learn Ansible properly: inventory, ad-hoc commands, playbooks, variables, templates, roles, Vault, rolling deployments, linting and debugging.
 - Practice real-world habits: idempotency, no secrets in git, no manual changes on servers, small commits per task.
-- Finish with a capstone ("Chimera") that deploys a three-tier app with one command.
 
 ## Target architecture
 
@@ -17,17 +16,18 @@ This repo is my hands-on work through a 10-task Ansible course. The scenario: I'
                  ansible.cfg + inventory
                          |
                         SSH
-        +----------------+----------------+
-        |                |                |
-   [balancers]      [appservers]      [dbservers]
-     vm-lb            vm-app            vm-db
-     Nginx            app users,        PostgreSQL
-                      config files
-        \________________|________________/
+        +----------------+-----------------+
+        |                |                 |
+   [balancers]      [appservers]       [dbservers]
+     vm-lb          vm-app, vm-app-02    vm-db
+     Nginx          Nginx app page,      PostgreSQL
+                    app users,
+                    config files
+        \________________|_________________/
                     [production]
 ```
 
-Later tasks scale the app tier to two servers (rolling updates) and finish with a separate Nginx, Flask/Gunicorn and Redis stack.
+The app tier runs on two servers, which allows rolling updates with drain, smoke test and rollback.
 
 ## Lab environment
 
@@ -44,6 +44,7 @@ Later tasks scale the app tier to two servers (rolling updates) and finish with 
 |---|---|---|
 | vm-lb | Load balancer | 192.168.122.11 |
 | vm-app | Application server | 192.168.122.12 |
+| vm-app-02 | Application server | 192.168.122.14 |
 | vm-db | Database | 192.168.122.13 |
 
 The VM build scripts are kept outside this repo.
@@ -60,7 +61,6 @@ The VM build scripts are kept outside this repo.
 - Task 7: Ansible Vault and performance tuning
 - Task 8: Rolling deployments with rescue and rollback
 - Task 9: Linting, check mode and debugging
-- Task 10: Capstone, a full three-tier deployment
 
 ## Conventions
 - No plain-text secrets in git. Secrets are encrypted with Ansible Vault.
